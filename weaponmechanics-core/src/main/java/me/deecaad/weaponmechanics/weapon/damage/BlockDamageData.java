@@ -303,8 +303,18 @@ public final class BlockDamageData {
         }
 
         public void remove() {
-            Map<Block, DamageData> map = DAMAGE_MAP.get(new ChunkPos(block));
+            ChunkPos pos = new ChunkPos(block);
+            Map<Block, DamageData> map = DAMAGE_MAP.get(pos);
+
+            if (map == null) {
+                return;
+            }
+
             map.remove(block);
+
+            if (map.isEmpty()) {
+                DAMAGE_MAP.remove(pos);
+            }
         }
 
         public void sendCrackPacket() {
