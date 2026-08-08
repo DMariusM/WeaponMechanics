@@ -305,7 +305,9 @@ public class BlockDamage implements Serializer<BlockDamage> {
 
     @Override
     public boolean letPassThrough(@NotNull String key) {
-        return key.endsWith("Spawn_Falling_Block_Chance") || key.endsWith("Regenerate_After_Ticks");
+        return key.endsWith("Spawn_Falling_Block_Chance")
+                || key.endsWith("Regenerate_After_Ticks")
+                || key.endsWith("Ticks_Before_Regenerate");
     }
 
     @Override
