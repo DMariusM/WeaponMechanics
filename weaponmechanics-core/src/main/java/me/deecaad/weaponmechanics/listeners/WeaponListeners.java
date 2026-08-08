@@ -65,6 +65,10 @@ public class WeaponListeners implements Listener {
         handData.setCurrentWeaponTitle(weaponTitle);
 
         if (weaponTitle != null) {
+            // Update before equip mechanics are primed. Delayed HoldingWeapon conditions use this
+            // value to identify the exact equip action that started the mechanic.
+            handData.setLastEquipTime(System.currentTimeMillis());
+
             if (e.getEntityType() == EntityType.PLAYER) {
                 PlayerWrapper playerWrapper = (PlayerWrapper) entityWrapper;
                 if (playerWrapper.getStatsData() != null)
@@ -82,8 +86,6 @@ public class WeaponListeners implements Listener {
                 equipMechanics.use(new CastData(entity, weaponTitle, weaponStack));
                 alreadyUsedEquipMechanics = true;
             }
-
-            handData.setLastEquipTime(System.currentTimeMillis());
 
             Bukkit.getPluginManager().callEvent(new WeaponEquipEvent(weaponTitle, weaponStack, entity, e.getSlot() == EquipmentSlot.HAND));
         } else {
