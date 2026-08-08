@@ -353,6 +353,10 @@ public class ShootHandler implements IValidator, TriggerListener {
 
         boolean mainhand = slot == EquipmentSlot.HAND;
 
+        if (triggerType == TriggerType.RIGHT_CLICK && shouldUseNativeRightClick(handData, weaponTitle, dualWield)) {
+            handData.startNativeUse(weaponTitle);
+        }
+
         FullAutoTask fullAutoTask = new FullAutoTask(weaponHandler, entityWrapper, weaponTitle, weaponStack, mainhand, triggerType, dualWield, event.getShotsPerSecond());
         TaskImplementation<Void> task = WeaponMechanics.getInstance().getFoliaScheduler().entity(entityWrapper.getEntity()).runAtFixedRate(fullAutoTask, 1, 1);
         handData.setFullAutoTask(fullAutoTask, task);
@@ -458,7 +462,7 @@ public class ShootHandler implements IValidator, TriggerListener {
     /**
      * Checks whether to keep full auto on with given trigger
      */
-    public boolean keepFullAutoOn(EntityWrapper entityWrapper, TriggerType triggerType, Trigger trigger) {
+    public boolean keepFullAutoOn(EntityWrapper entityWrapper, HandData handData, String weaponTitle, TriggerType triggerType, Trigger trigger, boolean dualWield) {
 
         if (!trigger.checkCircumstances(entityWrapper)) {
             return false;
@@ -467,7 +471,9 @@ public class ShootHandler implements IValidator, TriggerListener {
         return switch (triggerType) {
             case START_SNEAK -> entityWrapper.isSneaking();
             case START_SPRINT -> entityWrapper.isSprinting();
-            case RIGHT_CLICK -> entityWrapper.isRightClicking();
+            case RIGHT_CLICK -> shouldUseNativeRightClick(handData, weaponTitle, dualWield)
+                ? keepNativeUseOn(entityWrapper, handData, weaponTitle)
+                : entityWrapper.isRightClicking();
             case START_SWIM -> entityWrapper.isSwimming();
             case START_GLIDE -> entityWrapper.isGliding();
             case START_WALK -> entityWrapper.isWalking();
@@ -475,6 +481,43 @@ public class ShootHandler implements IValidator, TriggerListener {
             case START_STAND -> entityWrapper.isStanding();
             default -> false;
         };
+    }
+
+    private boolean shouldUseNativeRightClick(HandData handData, String weaponTitle, boolean dualWield) {
+        if (!handData.isMainhand() || dualWield)
+            return false;
+
+        Configuration config = WeaponMechanics.getInstance().getWeaponConfigurations();
+        String backend = config.getString(weaponTitle + ".Info.Right_Click_Backend", "LEGACY");
+
+        // Cancelling vanilla item interaction prevents the active-use state from starting. Fall
+        // back to the legacy timing backend instead of creating a native latch that cannot live.
+        return "NATIVE_USE".equalsIgnoreCase(backend)
+            && !config.getBoolean(weaponTitle + ".Info.Cancel.Item_Interactions");
+    }
+
+    private boolean keepNativeUseOn(EntityWrapper entityWrapper, HandData handData, String weaponTitle) {
+        if (!handData.isNativeUseActive())
+            return false;
+
+        if (!weaponTitle.equals(handData.getNativeUseWeaponTitle())) {
+            handData.clearNativeUse();
+            return false;
+        }
+
+        LivingEntity livingEntity = entityWrapper.getEntity();
+        if (!livingEntity.isHandRaised() || livingEntity.getActiveItemHand() != EquipmentSlot.HAND) {
+            handData.clearNativeUse();
+            return false;
+        }
+
+        String activeWeapon = weaponHandler.getInfoHandler().getWeaponTitle(livingEntity.getActiveItem(), false);
+        if (!weaponTitle.equals(activeWeapon)) {
+            handData.clearNativeUse();
+            return false;
+        }
+
+        return true;
     }
 
     public void startReloadIfBothWeaponsEmpty(EntityWrapper entityWrapper, String weaponTitle, ItemStack weaponStack, EquipmentSlot slot, boolean dualWield, boolean isReloadLoop) {

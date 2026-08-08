@@ -51,6 +51,10 @@ public class HandData {
 
     private String currentWeaponTitle;
 
+    // Optional exact right-click backend for main-hand active-use items.
+    private boolean nativeUseActive;
+    private @Nullable String nativeUseWeaponTitle;
+
     public HandData(EntityWrapper entityWrapper, boolean mainhand) {
         this.entityWrapper = entityWrapper;
         this.mainhand = mainhand;
@@ -62,6 +66,27 @@ public class HandData {
 
     public boolean isMainhand() {
         return mainhand;
+    }
+
+    public void startNativeUse(String weaponTitle) {
+        if (!mainhand)
+            return;
+
+        nativeUseActive = true;
+        nativeUseWeaponTitle = Objects.requireNonNull(weaponTitle, "weaponTitle");
+    }
+
+    public boolean isNativeUseActive() {
+        return nativeUseActive;
+    }
+
+    public @Nullable String getNativeUseWeaponTitle() {
+        return nativeUseWeaponTitle;
+    }
+
+    public void clearNativeUse() {
+        nativeUseActive = false;
+        nativeUseWeaponTitle = null;
     }
 
     /**
@@ -77,6 +102,8 @@ public class HandData {
      * @param trySkinUpdate whether to also try to update skin
      */
     public void cancelTasks(boolean trySkinUpdate) {
+        clearNativeUse();
+
         if (fullAutoWrappedTask != null) {
             fullAutoWrappedTask.cancel();
             fullAutoWrappedTask = null;

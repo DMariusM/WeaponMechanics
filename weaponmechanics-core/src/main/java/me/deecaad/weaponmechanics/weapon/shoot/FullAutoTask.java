@@ -170,7 +170,7 @@ public class FullAutoTask implements Consumer<TaskImplementation<Void>> {
 
         int ammoLeft = weaponHandler.getReloadHandler().getAmmoLeft(taskReference, weaponTitle);
 
-        if (!weaponHandler.getShootHandler().keepFullAutoOn(entityWrapper, triggerType, trigger)) {
+        if (!weaponHandler.getShootHandler().keepFullAutoOn(entityWrapper, handData, weaponTitle, triggerType, trigger, dualWield)) {
             task.cancel();
             handData.setFullAutoTask(null, null);
 

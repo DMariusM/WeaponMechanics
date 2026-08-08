@@ -28,6 +28,7 @@ import me.deecaad.weaponmechanics.lib.MythicMobsLoader;
 import me.deecaad.weaponmechanics.listeners.ExplosionInteractionListeners;
 import me.deecaad.weaponmechanics.listeners.ResourcePackListener;
 import me.deecaad.weaponmechanics.listeners.WeaponListeners;
+import me.deecaad.weaponmechanics.listeners.trigger.NativeUseTriggerListener;
 import me.deecaad.weaponmechanics.listeners.trigger.TriggerEntityListeners;
 import me.deecaad.weaponmechanics.listeners.trigger.TriggerPlayerListeners;
 import me.deecaad.weaponmechanics.packetlisteners.OutAbilitiesListener;
@@ -270,6 +271,9 @@ public class WeaponMechanics extends MechanicsPlugin {
         debugger.fine("Registering listeners");
 
         PluginManager pm = Bukkit.getPluginManager();
+        if (supportsPlayerStopUsingItemEvent()) {
+            pm.registerEvents(new NativeUseTriggerListener(), this);
+        }
         pm.registerEvents(new TriggerPlayerListeners(weaponHandler), this);
         pm.registerEvents(new TriggerEntityListeners(weaponHandler), this);
         pm.registerEvents(new WeaponListeners(weaponHandler), this);
@@ -292,6 +296,15 @@ public class WeaponMechanics extends MechanicsPlugin {
         }
 
         return super.handleListeners();
+    }
+
+    private boolean supportsPlayerStopUsingItemEvent() {
+        try {
+            Class.forName("io.papermc.paper.event.player.PlayerStopUsingItemEvent", false, getClass().getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError ignored) {
+            return false;
+        }
     }
 
     @Override
