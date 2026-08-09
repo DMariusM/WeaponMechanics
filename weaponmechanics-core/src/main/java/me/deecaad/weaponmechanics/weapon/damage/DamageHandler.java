@@ -96,7 +96,26 @@ public class DamageHandler {
         fireTicks = damageEntityEvent.getFireTicks();
         double finalDamage = damageEntityEvent.getFinalDamage();
 
-        if (DamageUtil.apply(source, victim, finalDamage)) {
+        ShieldBlocking shieldBlocking = damageEntityEvent.getShieldBlocking();
+        boolean shieldBlocked = damageEntityEvent.wasShieldBlocked();
+        boolean shouldStopBlockedProjectile = shieldBlocked
+            && source instanceof ProjectileDamageSource
+            && shieldBlocking.shouldStopProjectileWhenBlocked();
+
+        boolean damageCancelled = DamageUtil.apply(source, victim, finalDamage);
+
+        if (shieldBlocked && victim instanceof Player player)
+            shieldBlocking.damageShield(player, shouldStopBlockedProjectile);
+
+        if (shouldStopBlockedProjectile)
+            stopProjectile(source);
+
+        if (damageCancelled) {
+            // A shield-stopped projectile still consumed this collision even when the
+            // shielding modifier reduced the final damage to zero.
+            if (shouldStopBlockedProjectile)
+                return true;
+
             WeaponMechanics.getInstance().debugger.fine("Damage was cancelled");
 
             // Damage was cancelled
@@ -271,5 +290,10 @@ public class DamageHandler {
 
             tryUse(source, entity, finalDamage * exposure, projectile.getHand());
         }
+    }
+
+    private void stopProjectile(@NotNull WeaponDamageSource source) {
+        if (source instanceof ProjectileDamageSource projectileSource)
+            projectileSource.getProjectile().forceStop();
     }
 }

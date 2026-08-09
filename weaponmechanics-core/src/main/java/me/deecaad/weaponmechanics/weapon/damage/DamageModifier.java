@@ -248,6 +248,23 @@ public class DamageModifier implements Serializer<DamageModifier> {
      * @return The clamped rate to multiply damage by. Defaults to 1.0.
      */
     public double getRate(@NotNull EntityWrapper wrapper, @Nullable DamagePoint point, boolean isBackStab) {
+        boolean isShielding = !isBackStab
+            && wrapper.getEntity() instanceof Player player
+            && player.isBlocking();
+        return getRate(wrapper, point, isBackStab, isShielding);
+    }
+
+    /**
+     * Accumulates each rate that should be applied to the damage. The result is clamped between
+     * {@link #getMin()} and {@link #getMax()}.
+     *
+     * @param wrapper The victim being damaged.
+     * @param point Where the victim was hit.
+     * @param isBackStab If the hit came from behind.
+     * @param applyShieldModifier Whether to apply the configured shielding modifier.
+     * @return The clamped rate to multiply damage by. Defaults to 1.0.
+     */
+    public double getRate(@NotNull EntityWrapper wrapper, @Nullable DamagePoint point, boolean isBackStab, boolean applyShieldModifier) {
         LivingEntity victim = wrapper.getEntity();
         double rate = 1.0;
 
@@ -306,9 +323,7 @@ public class DamageModifier implements Serializer<DamageModifier> {
         if (wrapper.isInMidair())
             rate += inMidairModifier;
 
-        // For the shield modifier, the player must be blocking with a shield
-        // and be facing the bullet.
-        if (!isBackStab && wrapper.getEntity() instanceof Player player && player.isBlocking())
+        if (applyShieldModifier)
             rate += shieldModifier;
 
         // Do double damage to zombies, half damage to players (PVE scenario), for example
@@ -350,6 +365,20 @@ public class DamageModifier implements Serializer<DamageModifier> {
      */
     public double applyRates(double damage, EntityWrapper wrapper, DamagePoint point, boolean isBackStab) {
         return damage * getRate(wrapper, point, isBackStab);
+    }
+
+    /**
+     * Applies all rates from this damage modifier to the given damage.
+     *
+     * @param damage The damage to apply rates to.
+     * @param wrapper The victim being damaged.
+     * @param point Where the victim was hit.
+     * @param isBackStab If the hit came from behind.
+     * @param applyShieldModifier Whether to apply the configured shielding modifier.
+     * @return The damage multiplied by the rate.
+     */
+    public double applyRates(double damage, EntityWrapper wrapper, DamagePoint point, boolean isBackStab, boolean applyShieldModifier) {
+        return damage * getRate(wrapper, point, isBackStab, applyShieldModifier);
     }
 
     @Override

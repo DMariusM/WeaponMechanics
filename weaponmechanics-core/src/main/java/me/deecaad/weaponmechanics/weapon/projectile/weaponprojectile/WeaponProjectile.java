@@ -50,6 +50,7 @@ public class WeaponProjectile extends AProjectile {
     private Location lastBlock;
     private int lastEntityUpdateTick;
     private int lastEntity = -1;
+    private boolean forceStopped;
 
     private final Map<Integer, Integer> lastHitTickByEntity = new HashMap<>();
     private final boolean uniqueEntitiesOnly;
@@ -461,7 +462,14 @@ public class WeaponProjectile extends AProjectile {
             }
 
             // Returned true and that most likely means that block hit was cancelled, skipping...
-            if (WeaponMechanics.getInstance().getWeaponHandler().getHitHandler().handleHit(hit, this))
+            boolean skipHit = WeaponMechanics.getInstance().getWeaponHandler().getHitHandler().handleHit(hit, this);
+
+            // A shield block may consume this projectile while handling the hit. Check
+            // before Through, Sticky, or Bouncy can process the same collision.
+            if (isForceStopped())
+                return true;
+
+            if (skipHit)
                 continue;
 
             // Through
@@ -550,6 +558,17 @@ public class WeaponProjectile extends AProjectile {
     private boolean equalToLastHit(LivingEntity entity) {
         return lastEntity != -1 && lastEntity == entity.getEntityId() // Check entity
             && getAliveTicks() <= lastEntityUpdateTick; // Check hit tick
+    }
+
+    /**
+     * Prevents any remaining collision behavior from keeping this projectile alive.
+     */
+    public void forceStop() {
+        forceStopped = true;
+    }
+
+    public boolean isForceStopped() {
+        return forceStopped;
     }
 
     @Override

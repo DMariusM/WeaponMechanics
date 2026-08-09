@@ -35,6 +35,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import com.google.common.base.Function;
 
@@ -281,6 +282,91 @@ public class DamageUtil {
                 damage(equipment, slot, amount);
             }
         }
+    }
+
+    /**
+     * Damages the shield that the player is actively using to block.
+     *
+     * @param player The blocking player.
+     * @param amount The amount of durability to consume.
+     */
+    public static void damageShield(@NotNull Player player, int amount) {
+        if (amount <= 0)
+            return;
+
+        EntityEquipment equipment = player.getEquipment();
+        EquipmentSlot slot = getBlockingShieldSlot(player);
+        if (equipment == null || slot == null)
+            return;
+
+        ItemStack shield = slot == EquipmentSlot.HAND
+            ? equipment.getItemInMainHand()
+            : equipment.getItemInOffHand();
+
+        if (shield == null || shield.getType() != Material.SHIELD)
+            return;
+
+        ItemMeta meta = shield.getItemMeta();
+        if (!(meta instanceof Damageable damageable) || meta.isUnbreakable())
+            return;
+
+        int maxDurability = damageable.hasMaxDamage()
+            ? damageable.getMaxDamage()
+            : shield.getType().getMaxDurability();
+        if (maxDurability <= 0)
+            return;
+
+        int unbreaking = meta.getEnchantLevel(Enchantment.UNBREAKING);
+        boolean shouldTakeDamage = RandomUtil.chance(0.6 + 0.4 / (unbreaking + 1));
+        if (!shouldTakeDamage)
+            return;
+
+        int currentDamage = Math.max(0, damageable.getDamage());
+        if (currentDamage >= maxDurability || amount >= maxDurability - currentDamage) {
+            if (slot == EquipmentSlot.HAND) {
+                equipment.setItemInMainHand(null);
+            } else {
+                equipment.setItemInOffHand(null);
+            }
+            return;
+        }
+
+        damageable.setDamage(currentDamage + amount);
+        shield.setItemMeta(meta);
+
+        // Getting an ItemStack from EntityEquipment copies the item, so set it back.
+        if (slot == EquipmentSlot.HAND) {
+            equipment.setItemInMainHand(shield);
+        } else {
+            equipment.setItemInOffHand(shield);
+        }
+    }
+
+    /**
+     * Finds the hand containing the shield that the player is actively using.
+     *
+     * @param player The player to inspect.
+     * @return The active shield hand, or {@code null} when the player is not blocking with a shield.
+     */
+    public static @Nullable EquipmentSlot getBlockingShieldSlot(@NotNull Player player) {
+        if (!player.isBlocking())
+            return null;
+
+        EntityEquipment equipment = player.getEquipment();
+        if (equipment == null)
+            return null;
+
+        EquipmentSlot slot = player.getActiveItemHand();
+        ItemStack activeItem;
+        if (slot == EquipmentSlot.HAND) {
+            activeItem = equipment.getItemInMainHand();
+        } else if (slot == EquipmentSlot.OFF_HAND) {
+            activeItem = equipment.getItemInOffHand();
+        } else {
+            return null;
+        }
+
+        return activeItem != null && activeItem.getType() == Material.SHIELD ? slot : null;
     }
 
     private static void damage(EntityEquipment equipment, EquipmentSlot slot, int amount) {

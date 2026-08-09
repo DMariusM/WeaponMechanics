@@ -45,6 +45,10 @@ public class Through implements Serializer<Through>, Cloneable {
      */
     public boolean handleThrough(WeaponProjectile projectile, RayTraceResult hit) {
 
+        // Shield blocking and similar systems may explicitly consume the projectile.
+        if (projectile.isForceStopped())
+            return false;
+
         Double speedModifier;
         if (hit instanceof BlockTraceResult blockHit) {
             speedModifier = blocks != null ? blocks.isValid(blockHit.getBlockState().getType().asBlockType()) : null;

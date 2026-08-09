@@ -10,6 +10,7 @@ import me.deecaad.weaponmechanics.weapon.damage.DamageModifier;
 import me.deecaad.weaponmechanics.weapon.damage.DamagePoint;
 import me.deecaad.weaponmechanics.weapon.damage.MeleeDamageSource;
 import me.deecaad.weaponmechanics.weapon.damage.ProjectileDamageSource;
+import me.deecaad.weaponmechanics.weapon.damage.ShieldBlocking;
 import me.deecaad.weaponmechanics.weapon.damage.WeaponDamageSource;
 import me.deecaad.weaponmechanics.wrappers.EntityWrapper;
 import org.bukkit.entity.LivingEntity;
@@ -40,6 +41,8 @@ public class WeaponDamageEntityEvent extends WeaponEvent implements Cancellable 
     private int armorDamage;
     private int fireTicks;
     private DamageDropoff dropoff;
+    private final ShieldBlocking shieldBlocking;
+    private boolean shieldBlocked;
     private final List<DamageModifier> damageModifiers;
 
     private MechanicManager damageMechanics;
@@ -73,6 +76,15 @@ public class WeaponDamageEntityEvent extends WeaponEvent implements Cancellable 
         this.armorDamage = armorDamage;
         this.fireTicks = fireTicks;
         this.dropoff = WeaponMechanics.getInstance().getWeaponConfigurations().getObject(weaponTitle + ".Damage.Dropoff", DamageDropoff.class);
+
+        ShieldBlocking configuredShieldBlocking = WeaponMechanics.getInstance().getWeaponConfigurations()
+            .getObject(weaponTitle + ".Damage.Shield_Blocking", ShieldBlocking.class);
+        if (configuredShieldBlocking == null) {
+            configuredShieldBlocking = WeaponMechanics.getInstance().getConfiguration()
+                .getObject("Damage.Shield_Blocking", ShieldBlocking.class);
+        }
+        this.shieldBlocking = configuredShieldBlocking == null ? ShieldBlocking.DEFAULT : configuredShieldBlocking;
+        this.shieldBlocked = this.shieldBlocking.isBlocking(source, victim);
 
         this.damageMechanics = damageMechanics;
         this.killMechanics = killMechanics;
@@ -151,8 +163,9 @@ public class WeaponDamageEntityEvent extends WeaponEvent implements Cancellable 
 
             double rate = 1.0;
             boolean isBackStab = source instanceof MeleeDamageSource meleeSource && meleeSource.isBackStab();
+            shieldBlocked = shieldBlocking.isBlocking(source, victim);
             for (DamageModifier modifier : damageModifiers) {
-                rate += modifier.getRate(victimWrapper, getPoint(), isBackStab) - 1;
+                rate += modifier.getRate(victimWrapper, getPoint(), isBackStab, shieldBlocked) - 1;
             }
 
             // Clamping to the base damage
@@ -259,6 +272,24 @@ public class WeaponDamageEntityEvent extends WeaponEvent implements Cancellable 
      */
     public int getFireTicks() {
         return fireTicks;
+    }
+
+    /**
+     * Returns whether the victim's raised shield blocks this damage source.
+     *
+     * @return Whether the shield modifier was applied.
+     */
+    public boolean wasShieldBlocked() {
+        return shieldBlocked;
+    }
+
+    /**
+     * Returns the shield-blocking settings used for this damage event.
+     *
+     * @return The non-null shield-blocking settings.
+     */
+    public @NotNull ShieldBlocking getShieldBlocking() {
+        return shieldBlocking;
     }
 
     /**
