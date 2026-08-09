@@ -64,8 +64,7 @@ public class ScopeHandler implements IValidator, TriggerListener {
     public boolean tryUse(EntityWrapper entityWrapper, String weaponTitle, ItemStack weaponStack, EquipmentSlot slot, TriggerType triggerType, boolean dualWield, @Nullable LivingEntity victim) {
         Configuration config = WeaponMechanics.getInstance().getWeaponConfigurations();
 
-        if (!VivecraftCompatibility.isAvailable()
-            && entityWrapper.isPlayer() && VRAPI.instance().isVRPlayer((Player) entityWrapper.getEntity())) {
+        if (VivecraftCompatibility.isAvailable() && entityWrapper.isPlayer() && VRAPI.instance().isVRPlayer((Player) entityWrapper.getEntity())) {
             // Don't try to use scope this way when player is in VR
             return false;
         }
