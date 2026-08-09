@@ -204,8 +204,9 @@ public class ShootHandler implements IValidator, TriggerListener {
         // Only check if selective fire doesn't have auto selected and it isn't melee
         if (selectiveFireState != SelectiveFireState.AUTO && !isMelee) {
             int delayBetweenShots = config.getInt(weaponTitle + ".Shoot.Delay_Between_Shots");
-            if (delayBetweenShots != 0 && !NumberUtil.hasMillisPassed(handData.getLastShotTime(), delayBetweenShots))
+            if (delayBetweenShots != 0 && weaponTitle.equals(handData.getLastWeaponShotTitle()) && !NumberUtil.hasMillisPassed(handData.getLastShotTime(), delayBetweenShots)) {
                 return false;
+            }
         }
 
         int weaponEquipDelay = config.getInt(weaponTitle + ".Info.Weapon_Equip_Delay");
@@ -675,7 +676,7 @@ public class ShootHandler implements IValidator, TriggerListener {
         // Apply custom durability
         ItemMeta meta = weaponStack.getItemMeta();
         if (meta instanceof Damageable damageable && damageable.hasMaxDamage()) {
-            int durabilityPerShot = config.getInt(weaponTitle + ".Shoot.Durability_Per_Shot", 1);
+            int durabilityPerShot = config.getInt(weaponTitle + ".Shoot.Durability_Per_Shot", 0);
 
             if (durabilityPerShot > 0) {
                 int maxDamage = damageable.getMaxDamage();
@@ -810,7 +811,7 @@ public class ShootHandler implements IValidator, TriggerListener {
         int projectilesPerShot = data.of("Projectiles_Per_Shot").assertRange(1, 100).getInt().orElse(1);
         configuration.set(data.getKey() + ".Projectiles_Per_Shot", projectilesPerShot);
 
-        int durabilityPerShot = data.of("Durability_Per_Shot").assertRange(0, null).getInt().orElse(1);
+        int durabilityPerShot = data.of("Durability_Per_Shot").assertRange(0, null).getInt().orElse(0);
         configuration.set(data.getKey() + ".Durability_Per_Shot", durabilityPerShot);
 
         boolean hasBurst = false;
