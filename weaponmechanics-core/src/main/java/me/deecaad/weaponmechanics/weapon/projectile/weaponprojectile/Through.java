@@ -59,7 +59,9 @@ public class Through implements Serializer<Through>, Cloneable {
         if (speedModifier == null)
             return false;
 
-        if (maximumThroughAmount != -1 && maximumThroughAmount - projectile.getThroughAmount() - hit.getThroughDistance() <= 0.0) {
+        double cost = costFor(hit);
+        double projected = projectile.getThroughAmount() + cost;
+        if (maximumThroughAmount != -1 && projected > maximumThroughAmount) {
             // Projectile should die
             return false;
         }
@@ -68,6 +70,18 @@ public class Through implements Serializer<Through>, Cloneable {
             projectile.setMotion(projectile.getMotion().multiply(speedModifier));
 
         return true;
+    }
+
+    /**
+     * Returns the amount this collision consumes from {@link #maximumThroughAmount}.
+     * Blocks count as one collision, while entities use the distance travelled
+     * through their hitbox.
+     *
+     * @param hit the block or entity collision
+     * @return the amount consumed by this collision
+     */
+    public double costFor(RayTraceResult hit) {
+        return hit instanceof BlockTraceResult ? 1.0 : hit.getThroughDistance();
     }
 
     @Override

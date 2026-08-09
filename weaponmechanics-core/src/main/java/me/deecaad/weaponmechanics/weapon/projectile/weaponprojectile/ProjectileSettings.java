@@ -39,6 +39,8 @@ public class ProjectileSettings implements Serializer<ProjectileSettings>, Clone
     private double size;
     private boolean incendiaryProjectile;
     private boolean extinguishInWater = true;
+    private boolean uniqueEntitiesOnly;
+    private int uniqueRehitCooldownTicks;
 
     /**
      * Empty constructor to be used as serializer
@@ -50,6 +52,17 @@ public class ProjectileSettings implements Serializer<ProjectileSettings>, Clone
         boolean removeAtMinimumSpeed, double minimumSpeed, boolean removeAtMaximumSpeed, double maximumSpeed,
         double decrease, double decreaseInWater, double decreaseWhenRainingOrSnowing, boolean disableEntityCollisions,
         int maximumAliveTicks, double maximumTravelDistance, double size, boolean incendiaryProjectile, boolean extinguishInWater) {
+        this(projectileDisguise, disguiseData, gravity, removeAtMinimumSpeed, minimumSpeed,
+            removeAtMaximumSpeed, maximumSpeed, decrease, decreaseInWater, decreaseWhenRainingOrSnowing,
+            disableEntityCollisions, maximumAliveTicks, maximumTravelDistance, size, incendiaryProjectile,
+            extinguishInWater, false, 0);
+    }
+
+    public ProjectileSettings(EntityType projectileDisguise, Object disguiseData, double gravity,
+        boolean removeAtMinimumSpeed, double minimumSpeed, boolean removeAtMaximumSpeed, double maximumSpeed,
+        double decrease, double decreaseInWater, double decreaseWhenRainingOrSnowing, boolean disableEntityCollisions,
+        int maximumAliveTicks, double maximumTravelDistance, double size, boolean incendiaryProjectile,
+        boolean extinguishInWater, boolean uniqueEntitiesOnly, int uniqueRehitCooldownTicks) {
         this.projectileDisguise = projectileDisguise;
         this.disguiseData = disguiseData;
         this.gravity = gravity;
@@ -66,6 +79,8 @@ public class ProjectileSettings implements Serializer<ProjectileSettings>, Clone
         this.size = size;
         this.incendiaryProjectile = incendiaryProjectile;
         this.extinguishInWater = extinguishInWater;
+        this.uniqueEntitiesOnly = uniqueEntitiesOnly;
+        this.uniqueRehitCooldownTicks = uniqueRehitCooldownTicks;
     }
 
     /**
@@ -247,6 +262,20 @@ public class ProjectileSettings implements Serializer<ProjectileSettings>, Clone
         this.extinguishInWater = extinguishInWater;
     }
 
+    /**
+     * @return whether a projectile should hit each entity only once
+     */
+    public boolean isUniqueEntitiesOnly() {
+        return uniqueEntitiesOnly;
+    }
+
+    /**
+     * @return the minimum number of ticks before a projectile may hit the same entity again
+     */
+    public int getUniqueRehitCooldownTicks() {
+        return uniqueRehitCooldownTicks;
+    }
+
     @Override
     public String getKeyword() {
         return "Projectile_Settings";
@@ -325,10 +354,13 @@ public class ProjectileSettings implements Serializer<ProjectileSettings>, Clone
         double size = data.of("Size").assertRange(0.0, null).getDouble().orElse(0.1);
         boolean incendiaryProjectile = data.of("Incendiary_Projectile").getBool().orElse(false);
         boolean extinguishInWater = data.of("Extinguish_In_Water").getBool().orElse(true);
+        boolean uniqueEntitiesOnly = data.of("Unique_Entities_Only").getBool().orElse(false);
+        int uniqueRehitCooldownTicks = data.of("Unique_Rehit_Cooldown_Ticks").assertRange(0, null).getInt().orElse(0);
 
         return new ProjectileSettings(projectileType, disguiseData, gravity, removeAtMinimumSpeed, minimumSpeed,
             removeAtMaximumSpeed, maximumSpeed, decrease, decreaseInWater, decreaseWhenRainingOrSnowing,
-            disableEntityCollisions, maximumAliveTicks, maximumTravelDistance, size, incendiaryProjectile, extinguishInWater);
+            disableEntityCollisions, maximumAliveTicks, maximumTravelDistance, size, incendiaryProjectile,
+            extinguishInWater, uniqueEntitiesOnly, uniqueRehitCooldownTicks);
     }
 
     @Override

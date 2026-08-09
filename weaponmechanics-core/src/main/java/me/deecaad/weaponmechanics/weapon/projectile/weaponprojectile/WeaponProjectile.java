@@ -17,7 +17,9 @@ import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class WeaponProjectile extends AProjectile {
@@ -49,6 +51,10 @@ public class WeaponProjectile extends AProjectile {
     private int lastEntityUpdateTick;
     private int lastEntity = -1;
 
+    private final Map<Integer, Integer> lastHitTickByEntity = new HashMap<>();
+    private final boolean uniqueEntitiesOnly;
+    private final int uniqueRehitCooldownTicks;
+
     private final RayTrace rayTrace;
 
     public WeaponProjectile(ProjectileSettings projectileSettings, LivingEntity shooter, Location location,
@@ -64,6 +70,8 @@ public class WeaponProjectile extends AProjectile {
         this.weaponStack = weaponStack;
         this.weaponTitle = weaponTitle;
         this.hand = hand;
+        this.uniqueEntitiesOnly = projectileSettings.isUniqueEntitiesOnly();
+        this.uniqueRehitCooldownTicks = projectileSettings.getUniqueRehitCooldownTicks();
 
         if (projectileSettings.isDisableEntityCollisions()) {
             this.rayTrace = new RayTrace()
@@ -75,6 +83,7 @@ public class WeaponProjectile extends AProjectile {
             this.rayTrace = new RayTrace()
                 .withBlockFilter(this::equalToLastHit)
                 .withEntityFilter(entity -> equalToLastHit(entity)
+                    || ((uniqueEntitiesOnly || uniqueRehitCooldownTicks > 0) && isEntityOnCooldown(entity))
                     || (getShooter() != null && getAliveTicks() < 10 && entity.getEntityId() == getShooter().getEntityId())
                     || entity.getPassengers().contains(getShooter()))
                 .enableLiquidChecks()
@@ -301,6 +310,29 @@ public class WeaponProjectile extends AProjectile {
         return throughAmount;
     }
 
+    public boolean isUniqueEntitiesOnly() {
+        return uniqueEntitiesOnly;
+    }
+
+    public int getUniqueRehitCooldownTicks() {
+        return uniqueRehitCooldownTicks;
+    }
+
+    public boolean isEntityOnCooldown(@NotNull LivingEntity entity) {
+        Integer lastHitTick = lastHitTickByEntity.get(entity.getEntityId());
+        if (lastHitTick == null)
+            return false;
+
+        if (uniqueEntitiesOnly && uniqueRehitCooldownTicks == 0)
+            return true;
+
+        return getAliveTicks() - lastHitTick < uniqueRehitCooldownTicks;
+    }
+
+    public void rememberHit(@NotNull LivingEntity entity) {
+        lastHitTickByEntity.put(entity.getEntityId(), getAliveTicks());
+    }
+
     /**
      * @return the amount of hit boxes this projectile has bounced off using bouncy feature
      */
@@ -436,7 +468,7 @@ public class WeaponProjectile extends AProjectile {
             if (through != null && through.handleThrough(this, hit)) {
                 // Continue since projectile went through.
                 // We still need to check that other collisions also allows this
-                throughAmount += hit.getThroughDistance();
+                throughAmount += through.costFor(hit);
 
                 // Update last hit entity / block
                 updateLastHit(hit);

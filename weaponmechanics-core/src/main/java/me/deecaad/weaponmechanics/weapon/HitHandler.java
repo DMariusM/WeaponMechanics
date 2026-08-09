@@ -152,6 +152,8 @@ public class HitHandler {
             return true;
         }
 
+        projectile.rememberHit(livingEntity);
+
         Explosion explosion = WeaponMechanics.getInstance().getWeaponConfigurations().getObject(projectile.getWeaponTitle() + ".Explosion", Explosion.class);
         if (explosion != null) {
             // When the explosion is instant, the origin is the hit location
